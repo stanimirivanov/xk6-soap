@@ -132,6 +132,19 @@ verified response signature and Timestamp. Run the focused fixture and loopback
 checks, the standalone signed receive byte checks, `make verify`, `make e2e`,
 and cold `make interop`. [Signed receive checks](../test/interop/README.md#signed-receive-echo-fixtures)
 
+### Public metrics XML fixtures
+
+The public metrics suite loads its [main Echo](../test/e2e/testdata/metrics-echo.xml)
+and [build-only Echo](../test/e2e/testdata/metrics-build-only.xml) at k6
+initialization. The loopback peer serves the
+[SOAP 1.1 Fault fixture](../test/e2e/testdata/metrics-fault-reply.xml) with
+HTTP 200 and `text/xml`. The focused Go test compares all three files
+with the former inline bytes, including the absence of final newlines.
+
+`make e2e` checks three build samples, six parse samples, six SOAP outcomes,
+four SOAP failures, and zero HTTP failures. It also checks exit 99 under the
+stricter SOAP threshold and verifies that output omits the payload sentinel.
+
 ### WSS4J matrix Echo fixtures
 
 The [matrix Echo migration](https://github.com/stanimirivanov/xk6-soap/issues/157)
