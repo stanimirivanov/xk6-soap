@@ -276,6 +276,38 @@ security headers. See the
 [interop fixture guide](../test/interop/README.md#usernametoken-and-outbound-timestamp-echo-fixture)
 for provenance, the quote-style control, and verification commands.
 
+## SOAP fixture migration closeout
+
+The migration is complete for the public HTTP and HTTPS suites, metrics,
+documented examples, smoke tests, native k6 WSS4J suites, and direct Go WSS4J
+tests. Keep fixed raw XML operations, request envelopes, and peer replies
+in checked-in fixture files so reviewers can inspect the exact bytes.
+
+### Intentionally inline
+
+- The public HTTP response-discard, timeout, and disconnect probes use minimal
+  `<Echo/>` or `<synthetic/>` bodies because their assertions concern transport
+  behavior. [HTTP tests](../test/e2e/http.js)
+- The metrics suite uses `<Echo/>` for the init-context misuse probe and
+  `invalid` for the argument validation probe. [Metrics tests](../test/e2e/metrics.js)
+- Expected XML stays with its assertion as an independent byte reference.
+  Declaration prefixes and temporary XML wrappers stay inline where they
+  construct a specific control from an existing message.
+
+### Generated during the run
+
+- Object-mapping tests build XML from structured input. The HTTP and TLS echo
+  peers reflect the request they receive. The native race suite selects from
+  320 checked-in operations, then signs requests and exercises live replies
+  and deliberate mismatches. [Race payload corpus](#native-race-payload-corpus)
+- WS-Security and WS-Addressing exchanges generate Timestamps, nonces,
+  UsernameTokens, signatures, encrypted data, and addressing headers during
+  the run. Replay checks reuse a built request, and tamper and quote-change
+  controls derive their variants from existing inputs or wire messages.
+  [WSS4J fixture guide](../test/interop/README.md)
+- The Go and k6 performance suites generate the 2,048-byte operation from the
+  checked-in workload configuration. [Performance workload](../test/perf/workload.json)
+
 ## Merge policy
 
 The active `main` ruleset requires the GitHub Actions `required-ci` and
