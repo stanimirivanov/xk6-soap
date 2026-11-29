@@ -2,7 +2,7 @@ import { Client } from 'k6/x/soap';
 import { check } from 'k6';
 
 export const soapVersions = ['1.1', '1.2'];
-const plainClients = Object.fromEntries(soapVersions.map(soapVersion => [
+export const plainClients = Object.fromEntries(soapVersions.map(soapVersion => [
   soapVersion, new Client({url: 'http://127.0.0.1:1', soapVersion}),
 ]));
 
@@ -12,7 +12,7 @@ export function buildEcho(client, operation) {
   return client.build('echo', operation, {soapAction: 'urn:echo'});
 }
 
-function matchesPlainBody(request, operation) {
+export function matchesPlainBody(request, operation) {
   // The plain SOAP serializer writes fixed Body wrappers.
   const body = request.body.match(/<s:Body>([\s\S]*)<\/s:Body>/)?.[1];
   return body === operation;

@@ -1,6 +1,9 @@
 import { Client } from 'k6/x/soap';
 import http from 'k6/http';
 import { check } from 'k6';
+import checkPlainBuilds, { buildEcho } from './signed-headers-inputs.js';
+
+export { options } from './signed-headers-inputs.js';
 
 const cert=open('../../internal/wssec/testdata/signing-cert.pem','b');
 const key=open('../../internal/wssec/testdata/signing-key.pem','b');
@@ -13,11 +16,10 @@ for(const version of ['1.1','1.2']) {
     cases.push({client,url,weak});
   }
 }
-export const options={vus:1,iterations:1,thresholds:{checks:['rate==1']}};
 export default function() {
+  checkPlainBuilds();
   for(const {client,url,weak} of cases) {
-    const request=client.build('echo','<m:echo xmlns:m="urn:xk6-soap:fixture"><value>HEADER_PRIVATE_SENTINEL</value></m:echo>',{
-      headers:[{name:'trace',xml:'<h:Trace xmlns:h="urn:trace">selected-original</h:Trace>'}],
+    const request=buildEcho(client,{
       addressing:{action:'urn:echo',to:url,messageId:'urn:uuid:header-test',replyTo:'http://www.w3.org/2005/08/addressing/anonymous'}
     });
     const response=http.post(url,request.body,{headers:request.headers,timeout:'5s',redirects:0,responseType:'text'});

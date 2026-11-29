@@ -430,6 +430,47 @@ make build-k6
 bin/k6 run --quiet --no-usage-report test/interop/header-encryption-inputs.js
 ```
 
+### Signed Headers Echo and Trace fixtures
+
+The [signed Headers fixture migration](https://github.com/stanimirivanov/xk6-soap/issues/181)
+pins the [86-byte Echo operation](testdata/signed-headers/echo.xml) and the
+[56-byte Trace block](testdata/signed-headers/header-trace.xml) with LF in Git.
+The focused Go test compares both files with the former inline literals from
+`headers.js`, including the absence of final newlines.
+
+k6 loads both inputs at initialization and shares them between plain and signed
+`Client.build()` calls. One plain build per SOAP version compares the raw Body
+operation and the full raw Header with their respective fixtures. A plain SOAP
+1.2 control changes only the Trace namespace declaration's quotes. The control
+checks that Trace keeps its text and length, the Body retains its bytes, and the
+same Header comparator accepts the changed Trace and rejects it against the
+original. The standalone checks issue zero HTTP requests and keep XML out of
+diagnostics.
+
+To verify the negative control, temporarily normalize single quotes to double
+quotes on both sides of `matchesPlainHeader` in
+[`signed-headers-inputs.js`](signed-headers-inputs.js). The standalone run must
+exit 99 with only the changed Trace comparison against the original failing.
+Restore exact equality and rerun the standalone checks.
+
+The signed builds supply structured WS-Addressing with the live endpoint as
+`To`. A failed plain check trips the k6 threshold while the live iteration
+continues. The four original requests must return HTTP 200, the four Trace
+mutations must return HTTP 500 SOAP Faults, and the four MessageID mutations
+must also return HTTP 500 SOAP Faults. The suite checks strong and weak
+response coverage, local withholding after strong-response Trace tampering,
+and log privacy. The cold interop gate includes `TestK6SignedHeaderExchanges`.
+
+Run these checks from the repository root.
+
+```sh
+go test ./test/interop -run '^TestInteropSignedHeaderFixtures$'
+make build-k6
+bin/k6 run --quiet --no-usage-report test/interop/signed-headers-inputs.js
+make verify
+make interop
+```
+
 ### Signed receive Echo fixtures
 
 The [signed receive migration](https://github.com/stanimirivanov/xk6-soap/issues/163)

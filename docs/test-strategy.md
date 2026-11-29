@@ -143,6 +143,15 @@ UsernameToken coverage control. See the
 [interop fixture guide](../test/interop/README.md#signed-request-echo-fixture)
 for provenance, the quote-style control, and verification commands.
 
+### WSS4J signed Headers Echo and Trace fixtures
+
+The signed Headers suite pins Echo and Trace. Plain builds compare raw Body
+and Header bytes for SOAP 1.1 and 1.2. The 12 live POSTs cover signed requests
+with WS-Addressing, rejection after Trace and MessageID tampering, and strong
+and weak response coverage. See the
+[interop fixture guide](../test/interop/README.md#signed-headers-echo-and-trace-fixtures)
+for provenance, the quote-style control, and verification commands.
+
 ### WSS4J signed receive Echo fixtures
 
 The signed receive suite pins the success Echo and reuses the identical
