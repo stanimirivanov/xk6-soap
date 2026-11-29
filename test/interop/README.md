@@ -202,6 +202,43 @@ requirement, retaining Body/Timestamp signature requirements. Existing endpoints
 keep their original policies. The Go runner rejects synthetic secret sentinels in
 captured k6 diagnostic output. The separate PR-12 receive test below exercises public response verification.
 
+### Signed request Echo fixture
+
+The [signed request migration](https://github.com/stanimirivanov/xk6-soap/issues/178)
+moves the 84-byte [success Echo](testdata/signing/echo-success.xml) from the
+former inline operation in `signing.js`. Git pins LF. The focused fixture test
+compares the exact bytes, including the absence of a trailing newline. k6
+loads the fixture at initialization and uses it for plain and signed builds.
+The expected response marker is fixed independently of the fixture.
+
+One plain `Client.build()` per SOAP version compares the raw Body operation
+with the fixture. An additional SOAP 1.2 build changes only the namespace
+declaration's quote style and preserves the Echo value and byte length. The
+same comparator accepts the changed Body against the changed input and rejects
+it against the checked-in fixture. The standalone checks send zero HTTP
+requests and omit operation XML from diagnostics. Temporarily normalizing
+quotes on both sides of the comparison must fail only the original-byte
+rejection check with exit code 99.
+
+`TestK6SignedExchanges` retains 26 live SOAP POSTs across both SOAP versions:
+six HTTP 200 responses with the expected marker and 20 HTTP 500 SOAP Faults.
+The Body-and-Timestamp, PasswordDigest, and PasswordText cases retain the
+Body, Timestamp, and applicable UsernameToken tamper checks and the fresh,
+valid but unsigned UsernameToken coverage control. The Go runner checks log
+privacy, and a false plain check fails the k6 threshold while the live loop
+continues.
+
+Run these checks from the repository root. The cold interop gate includes
+`TestK6SignedExchanges`.
+
+```sh
+go test ./test/interop -run '^TestInteropSignedRequestEchoFixture$'
+make build-k6
+bin/k6 run --quiet --no-usage-report test/interop/signing-inputs.js
+make verify
+make interop
+```
+
 ## Public response verification (PR-12)
 
 `receive.js` sends real k6 signed requests and verifies WSS4J responses using only

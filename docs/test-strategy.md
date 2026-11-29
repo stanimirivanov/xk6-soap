@@ -134,6 +134,15 @@ encryption policy. See the
 [interop fixture guide](../test/interop/README.md#dedicated-header-encryption-fixtures)
 for provenance, the quote-style control, and verification commands.
 
+### WSS4J signed request Echo fixture
+
+The signed request suite pins its success Echo and checks the raw Body
+operation bytes for both SOAP versions before signing. The 26 live SOAP POSTs
+retain independent WSS4J acceptance, tampering rejection, and the unsigned
+UsernameToken coverage control. See the
+[interop fixture guide](../test/interop/README.md#signed-request-echo-fixture)
+for provenance, the quote-style control, and verification commands.
+
 ### WSS4J signed receive Echo fixtures
 
 The signed receive suite pins the success Echo and reuses the identical
