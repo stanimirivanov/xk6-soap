@@ -471,6 +471,50 @@ make verify
 make interop
 ```
 
+### Signature algorithm and X.509 key identifier Echo fixtures
+
+The two suites pin separate success operations with LF in Git. The focused Go
+tests compare the [89-byte signature algorithm Echo](testdata/algorithms/echo-success.xml)
+and the [94-byte X.509 key identifier Echo](testdata/key-identifiers/echo-success.xml)
+with the former inline literals from `algorithms.js` and `key-identifiers.js`,
+respectively. Both files end at the closing tag.
+
+Each suite loads its fixture during k6 initialization and shares it between
+plain and signed `Client.build()` calls. The standalone checks compare the raw
+Body operation for SOAP 1.1 and 1.2. A SOAP 1.2 control changes only the
+namespace declaration quotes, keeps the Echo value and byte length, and
+checks that the comparator accepts the changed bytes and rejects them against
+the original. The standalone checks send zero HTTP requests and omit operation
+XML from diagnostics.
+
+To exercise the negative control, temporarily normalize single quotes to
+double quotes on both sides of `matchesPlainBody` in [`plain-echo.js`](plain-echo.js).
+Run both standalone scripts separately. Each must exit 99 with only
+`SOAP 1.2 changed Body fails the original byte comparison` failing, zero HTTP
+requests, and no operation XML in diagnostics. Restore exact equality and
+rerun both scripts to confirm all five checks pass in each.
+
+A failed plain check trips the suite's k6 threshold while its live iteration
+continues. `TestK6SignatureAlgorithms` retains 12 signed matrix exchanges and
+the wrong-curve exchange. It checks Apache acceptance, reply authentication
+and freshness, denied algorithms and digests, fixed-width ECDSA signatures,
+and constructor and receive curve controls. `TestK6SignatureKeyIdentifiers`
+retains 10 signed matrix exchanges. It checks wire representations in both
+directions, authenticated and fresh replies, unrelated trust-pin rejection,
+and direct certificate substitution. Both suites generate signatures and
+replies at runtime and check log privacy independently.
+
+Run these checks from the repository root.
+
+```sh
+go test ./test/interop -run '^TestInteropSignature(Algorithm|KeyIdentifier)EchoFixture$'
+make build-k6
+bin/k6 run --quiet --no-usage-report test/interop/algorithms-inputs.js
+bin/k6 run --quiet --no-usage-report test/interop/key-identifiers-inputs.js
+make verify
+make interop
+```
+
 ### Signed receive Echo fixtures
 
 The [signed receive migration](https://github.com/stanimirivanov/xk6-soap/issues/163)

@@ -1,6 +1,9 @@
 import { Client } from 'k6/x/soap';
 import http from 'k6/http';
 import { check } from 'k6';
+import checkPlainBuilds, { buildEcho, operation } from './key-identifiers-inputs.js';
+
+export { options } from './key-identifiers-inputs.js';
 
 const cert = open('../../internal/wssec/testdata/signing-cert.pem', 'b');
 const key = open('../../internal/wssec/testdata/signing-key.pem', 'b');
@@ -14,12 +17,10 @@ const cases = rows.map(({mode, keyId, marker, soapVersion}) => {
   return {client, untrusted, keyId, marker};
 });
 
-export const options = {vus:1, iterations:1, thresholds:{checks:['rate==1']}};
-
 export default function () {
+  checkPlainBuilds();
   for (const {client, untrusted, keyId, marker} of cases) {
-    const payload = '<m:echo xmlns:m="urn:xk6-soap:fixture"><value>KEY_IDENTIFIER_PRIVATE_SENTINEL</value></m:echo>';
-    const request = client.build('echo', payload, {soapAction:'urn:echo'});
+    const request = buildEcho(client, operation);
     const response = http.post(request.url, request.body, {headers:request.headers,timeout:'5s',redirects:0,responseType:'text'});
     check(response, {
       [keyId + ' independently accepted and emitted by Apache']: r => r.status === 200 && request.body.includes(marker) && r.body.includes(marker),
