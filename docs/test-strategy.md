@@ -145,6 +145,20 @@ with the former inline bytes, including the absence of final newlines.
 four SOAP failures, and zero HTTP failures. It also checks exit 99 under the
 stricter SOAP threshold and verifies that output omits the payload sentinel.
 
+### Native k6 smoke Echo fixtures
+
+The security smoke script uses the [empty Echo](../test/smoke/testdata/echo-empty.xml)
+for UsernameToken and Timestamp builds and the
+[policy Echo](../test/smoke/testdata/echo-policy.xml) for plain verification.
+The key-material smoke script shares the
+[synthetic Echo](../test/smoke/testdata/echo-synthetic.xml) across its PEM and
+PKCS #12 clients. The scripts load the XML at k6 initialization.
+
+`TestSmokeEchoFixtures` checks all three files against their former inline
+bytes, including the absence of a final newline. `make smoke` still checks
+that the deliberate threshold failure exits 99, the security diagnostics omit
+the policy sentinel, and key material stays private.
+
 ### Direct Go WSS4J request fixtures
 
 The [Go peer fixtures](../test/interop/testdata/go-peer/) preserve four
