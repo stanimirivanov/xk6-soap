@@ -56,10 +56,8 @@ func TestApacheEncryptionGate(t *testing.T) {
 	client := &http.Client{Timeout: 5 * time.Second}
 	waitApache(t, client, base, []string{"/ste12811", "/ets25612"})
 	for _, version := range []string{"11", "12"} {
-		ns := "http://schemas.xmlsoap.org/soap/envelope/"
 		contentType := "text/xml; charset=utf-8"
 		if version == "12" {
-			ns = "http://www.w3.org/2003/05/soap-envelope"
 			contentType = "application/soap+xml; charset=utf-8"
 		}
 		for _, order := range []wssec.ProtectionOrder{wssec.SignThenEncrypt, wssec.EncryptThenSign} {
@@ -69,7 +67,7 @@ func TestApacheEncryptionGate(t *testing.T) {
 					endpoint = "/ets" + strconv.Itoa(bits) + version
 				}
 				t.Run(endpoint, func(t *testing.T) {
-					raw := []byte(`<s:Envelope xmlns:s="` + ns + `" xmlns:m="urn:xk6-soap:fixture"><s:Body><m:echo><value>synthetic</value></m:echo></s:Body></s:Envelope>`)
+					raw := readInteropFixture(t, goPeerFixtureDir, "plaintext-"+version+".xml")
 					wire, err := wssec.Protect(raw, id, trust, time.Now(), order, bits)
 					if err != nil {
 						t.Fatal(err)

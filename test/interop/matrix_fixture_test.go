@@ -28,13 +28,19 @@ func checkInteropFixtureBytes(t *testing.T, root string, fixtures map[string]str
 	t.Helper()
 	for name, want := range fixtures {
 		t.Run(name, func(t *testing.T) {
-			got, err := os.ReadFile(filepath.Join(root, name))
-			if err != nil {
-				t.Fatal(err)
-			}
+			got := readInteropFixture(t, root, name)
 			if string(got) != want {
 				t.Errorf("fixture bytes differ (got %d bytes, want %d)", len(got), len(want))
 			}
 		})
 	}
+}
+
+func readInteropFixture(t *testing.T, root, name string) []byte {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(root, name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return raw
 }
