@@ -8,7 +8,8 @@ TLS and timing behavior. [Supported contracts and evidence](docs/contracts.md)
 
 ## Run an example
 
-Build the pinned custom binary from the repository root:
+Build the pinned custom binary and run the example commands from the
+repository root with the checked-in XML fixtures present.
 
 ```sh
 make build-k6
@@ -17,14 +18,16 @@ SOAP_URL="$SERVICE_URL" bin/k6 run examples/object.js
 ```
 
 Set `SERVICE_URL` to a SOAP 1.2 endpoint that accepts an `Echo` operation in
-`urn:example` with action `urn:echo`. The object example also expects the
-response to echo the two `item` elements in order. The scripts send one request
+`urn:example` with action `urn:echo`. The plain example loads the checked-in
+Echo with the value `hello`. The object example builds its Echo from structured
+input and expects the response to echo the two `item` elements in order. The scripts send one request
 and enforce both the application checks and the `soap_req_failed` threshold.
 Run `make e2e` to execute these same files with a loopback fixture, including
-an HTTP 200 SOAP Fault that must fail the threshold.
+an HTTP 200 SOAP Fault that must fail the threshold. [Plain Echo XML](examples/testdata/plain-echo.xml)
 
-The [signed example](examples/signed.js) sends the Apache fixture's SOAP 1.2
-`echo` operation and requires a verified response signature and Timestamp.
+The signed example loads the Apache signed receive fixture's SOAP 1.2 `echo`
+operation with the value `synthetic` and requires a verified response signature
+and Timestamp. [Signed example](examples/signed.js) · [Signed Echo XML](test/interop/testdata/receive/echo-success.xml)
 Run `make interop` to execute it with the fixture's synthetic identities. For a
 matching service, supply real paths and a service URL:
 

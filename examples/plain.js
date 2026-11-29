@@ -9,9 +9,10 @@ export const options = {
 };
 
 const client = new Client({ url: __ENV.SOAP_URL, soapVersion: '1.2' });
+const echo = open('./testdata/plain-echo.xml');
 
 export default function () {
-  const request = client.build('Echo', '<Echo xmlns="urn:example">hello</Echo>', {
+  const request = client.build('Echo', echo, {
     soapAction: 'urn:echo',
   });
   const response = http.post(request.url, request.body, {

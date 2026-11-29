@@ -20,11 +20,10 @@ const client = new Client({
   },
   security: { sign: {}, verify: { signature: true, timestamp: true } },
 });
+const echo = open('../test/interop/testdata/receive/echo-success.xml');
 
 export default function () {
-  const request = client.build('echo',
-    '<m:echo xmlns:m="urn:xk6-soap:fixture"><value>synthetic</value></m:echo>',
-    { soapAction: 'urn:echo' });
+  const request = client.build('echo', echo, { soapAction: 'urn:echo' });
   const response = http.post(request.url, request.body, {
     headers: request.headers,
     responseType: 'text',
