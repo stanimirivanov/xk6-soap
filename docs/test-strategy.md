@@ -106,6 +106,32 @@ byte counts without logging SOAP bodies.
 Focused HTTP and HTTPS checks, `make verify`, public `make e2e`, and the cold
 WSS4J pre-push gate provide delivery evidence.
 
+### Documented example XML fixtures
+
+The plain example loads the 38-byte Echo formerly inline in `examples/plain.js`.
+The signed example reuses the 72-byte signed receive Echo, which matches its
+former inline operation. The example loopback Fault route loads the 224-byte
+SOAP 1.2 Envelope formerly inline in its handler. Git pins LF for all three
+fixtures, and the Go fixture tests compare them with the former inline bytes,
+including the absence of final newlines. [Plain Echo](../examples/testdata/plain-echo.xml) ·
+[Signed Echo](../test/interop/testdata/receive/echo-success.xml) ·
+[Fault reply](../test/e2e/testdata/example-fault-reply.xml) ·
+[Fixture migration](https://github.com/stanimirivanov/xk6-soap/issues/187)
+
+The public example tests capture the plain example's request at the loopback
+peer and compare its raw SOAP Body operation with the fixture. A separate HTTP request checks
+that the Fault route delivers the exact fixture bytes with HTTP 200 and
+`application/soap+xml`. Both the plain and object examples must pass against
+the Echo peer and exit 99 on the SOAP Fault. The object example builds its
+operation from structured input and checks the order of the echoed items.
+
+The standalone signed receive k6 script checks that plain builds preserve the
+shared Echo bytes, including a quote-style control with no HTTP traffic.
+The documented signed example signs a live request to WSS4J and requires a
+verified response signature and Timestamp. Run the focused fixture and loopback
+checks, the standalone signed receive byte checks, `make verify`, `make e2e`,
+and cold `make interop`. [Signed receive checks](../test/interop/README.md#signed-receive-echo-fixtures)
+
 ### WSS4J matrix Echo fixtures
 
 The [matrix Echo migration](https://github.com/stanimirivanov/xk6-soap/issues/157)
