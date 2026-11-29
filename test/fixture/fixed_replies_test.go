@@ -81,7 +81,7 @@ func TestFixedSOAPReplies(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			defer response.Body.Close()
+			defer closeResponseBody(t, response.Body)
 			body, err := io.ReadAll(response.Body)
 			if err != nil {
 				t.Fatal(err)

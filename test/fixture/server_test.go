@@ -43,6 +43,13 @@ func TestSOAP12ReplyWriteFailureDiagnostics(t *testing.T) {
 	}
 }
 
+func closeResponseBody(t *testing.T, body io.Closer) {
+	t.Helper()
+	if err := body.Close(); err != nil {
+		t.Errorf("close response body: %v", err)
+	}
+}
+
 func TestResponses(t *testing.T) {
 	server := Start(t)
 	for _, tc := range []struct {
@@ -64,7 +71,7 @@ func TestResponses(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			defer res.Body.Close()
+			defer closeResponseBody(t, res.Body)
 			body, err := io.ReadAll(res.Body)
 			if err != nil {
 				t.Fatal(err)
@@ -120,13 +127,16 @@ func TestDelayAndDisconnect(t *testing.T) {
 	server := Start(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
 	defer cancel()
-	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, server.URL+"/delay", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, server.URL+"/delay", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if res, err := server.Client().Do(req); err == nil {
-		res.Body.Close()
+		closeResponseBody(t, res.Body)
 		t.Fatal("delay did not exceed deadline")
 	}
 	if res, err := server.Client().Post(server.URL+"/disconnect", "text/xml", nil); err == nil {
-		res.Body.Close()
+		closeResponseBody(t, res.Body)
 		t.Fatal("disconnect returned HTTP response")
 	}
 }
@@ -138,7 +148,7 @@ func TestCaptureLimit(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		res.Body.Close()
+		closeResponseBody(t, res.Body)
 		if res.StatusCode != http.StatusRequestEntityTooLarge {
 			t.Fatalf("status %d", res.StatusCode)
 		}
@@ -155,7 +165,7 @@ func TestCaptureCapacity(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		res.Body.Close()
+		closeResponseBody(t, res.Body)
 		want := http.StatusNoContent
 		if i == maxCaptures {
 			want = http.StatusServiceUnavailable

@@ -43,7 +43,7 @@ func signResponseEnvelope(t *testing.T, envelope string, now time.Time) string {
 func TestVerifiedResponsePublic(t *testing.T) {
 	rt := keyRuntime(t, New())
 	js(t, rt.VU.Runtime(), `var receiver=new Client({url:'https://example.test',keys:{trust:[cert]},security:{verify:{signature:true}}});`)
-	rt.VU.Runtime().Set("wire", signedResponse(t, "<Echo>PRIVATE_RESPONSE</Echo>"))
+	setJSGlobal(t, rt.VU.Runtime(), "wire", signedResponse(t, "<Echo>PRIVATE_RESPONSE</Echo>"))
 	rt.MoveToVUContext(&lib.State{})
 	js(t, rt.VU.Runtime(), `var p=receiver.parse({status:200,body:wire});if(!p.ok||p.sigVerified!==true||p.timestampValid!==true||!p.body.includes('PRIVATE_RESPONSE')||p.xpath('string(Echo)').value!=='PRIVATE_RESPONSE')throw new Error('verified response unavailable');
  var bad=receiver.parse({status:500,body:wire.replace('PRIVATE_RESPONSE','TAMPERED')});if(bad.ok||bad.body!==null||bad.fault!==null||bad.sigVerified!==false||bad.xpath('string(.)').error.code!=='CONTENT_UNAVAILABLE')throw new Error('unverified content escaped');`)
@@ -59,8 +59,8 @@ func TestVerifiedSOAP12WrapperAttributes(t *testing.T) {
 		`<s:Body m:metadata="body"><m:Echo s:encodingStyle="` + message.SOAP12 + `/encoding/none">signed-wrapper-marker</m:Echo></s:Body></s:Envelope>`
 	valid := signResponseEnvelope(t, envelope, time.Now())
 	invalid := strings.Replace(valid, "<s:Envelope ", `<s:Envelope ordinary="fixture" `, 1)
-	rt.VU.Runtime().Set("validWire", valid)
-	rt.VU.Runtime().Set("invalidWire", invalid)
+	setJSGlobal(t, rt.VU.Runtime(), "validWire", valid)
+	setJSGlobal(t, rt.VU.Runtime(), "invalidWire", invalid)
 	rt.MoveToVUContext(&lib.State{})
 	js(t, rt.VU.Runtime(), `
 		const namespaces = {m:'urn:fixture'};
@@ -86,13 +86,13 @@ func TestTimestampClockInjectionAndPolicyIndependence(t *testing.T) {
 	created := time.Date(2030, 1, 2, 3, 4, 5, 0, time.UTC)
 	clockNow := created
 	inst.now = func() time.Time { return clockNow }
-	rt.VU.Runtime().Set("Client", inst.Exports().Named["Client"])
+	setJSGlobal(t, rt.VU.Runtime(), "Client", inst.Exports().Named["Client"])
 	cert, e := os.ReadFile("../wssec/testdata/signing-cert.pem")
 	if e != nil {
 		t.Fatal(e)
 	}
-	rt.VU.Runtime().Set("cert", rt.VU.Runtime().NewArrayBuffer(cert))
-	rt.VU.Runtime().Set("wire", signedResponseAt(t, "<Echo>PRIVATE_TIMESTAMP</Echo>", created))
+	setJSGlobal(t, rt.VU.Runtime(), "cert", rt.VU.Runtime().NewArrayBuffer(cert))
+	setJSGlobal(t, rt.VU.Runtime(), "wire", signedResponseAt(t, "<Echo>PRIVATE_TIMESTAMP</Echo>", created))
 	js(t, rt.VU.Runtime(), `var receiver=new Client({url:'https://example.test',keys:{trust:[cert]},security:{timestamp:{clockOffsetSeconds:300,ttlSeconds:3600},verify:{signature:true,clockSkewSeconds:0,maxAgeSeconds:300}}});
  var skip=new Client({url:'https://example.test',keys:{trust:[cert]},security:{verify:{signature:true,timestamp:false,clockSkewSeconds:0,maxAgeSeconds:1}}});
  for(const option of ['now','clock','random']){try{new Client({url:'https://example.test',[option]:()=>0});throw new Error('public clock/random override accepted');}catch(e){if(e.code!=='INVALID_ARGUMENT')throw e;}}`)

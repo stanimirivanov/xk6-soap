@@ -11,10 +11,14 @@ import (
 func clientRuntime(t *testing.T) *modulestest.Runtime {
 	t.Helper()
 	rt := modulestest.NewRuntime(t)
-	if err := rt.VU.Runtime().Set("Client", New().NewModuleInstance(rt.VU).Exports().Named["Client"]); err != nil {
-		t.Fatal(err)
-	}
+	setJSGlobal(t, rt.VU.Runtime(), "Client", New().NewModuleInstance(rt.VU).Exports().Named["Client"])
 	return rt
+}
+func setJSGlobal(t *testing.T, rt *sobek.Runtime, name string, value any) {
+	t.Helper()
+	if err := rt.Set(name, value); err != nil {
+		t.Fatalf("set JavaScript global %q: %v", name, err)
+	}
 }
 func js(t *testing.T, rt *sobek.Runtime, source string) {
 	t.Helper()
