@@ -127,7 +127,10 @@ func TestDelayAndDisconnect(t *testing.T) {
 	server := Start(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
 	defer cancel()
-	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, server.URL+"/delay", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, server.URL+"/delay", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if res, err := server.Client().Do(req); err == nil {
 		closeResponseBody(t, res.Body)
 		t.Fatal("delay did not exceed deadline")
