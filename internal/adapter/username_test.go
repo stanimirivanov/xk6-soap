@@ -26,7 +26,7 @@ func TestRandomFailureThrowsWithoutCredentials(t *testing.T) {
 	rt := modulestest.NewRuntime(t)
 	instance := New().NewModuleInstance(rt.VU).(*instance)
 	instance.random = brokenRandom{}
-	rt.VU.Runtime().Set("Client", instance.Exports().Named["Client"])
+	setJSGlobal(t, rt.VU.Runtime(), "Client", instance.Exports().Named["Client"])
 	js(t, rt.VU.Runtime(), `var client=new Client({url:'https://example.test',security:{usernameToken:{user:'PRIVATE',password:'PRIVATE'}}});`)
 	rt.MoveToVUContext(&lib.State{})
 	js(t, rt.VU.Runtime(), `try{client.build('Echo','<Echo/>');throw new Error('RNG failure ignored');}catch(e){if(e.code!=='SOAP_RANDOM_FAILED'||e.stage!=='build'||String(e).includes('PRIVATE'))throw e;}`)
@@ -40,7 +40,7 @@ func TestTimestampOnlyPublicBuild(t *testing.T) {
 	instance := New().NewModuleInstance(rt.VU).(*instance)
 	instance.now = func() time.Time { return time.Date(2030, 1, 2, 3, 4, 5, 999999999, time.FixedZone("synthetic", 3600)) }
 	instance.random = brokenRandom{}
-	rt.VU.Runtime().Set("Client", instance.Exports().Named["Client"])
+	setJSGlobal(t, rt.VU.Runtime(), "Client", instance.Exports().Named["Client"])
 	js(t, rt.VU.Runtime(), `var client=new Client({url:'https://example.test',soapVersion:'1.2',security:{timestamp:{ttlSeconds:3600,clockOffsetSeconds:300}}});`)
 	rt.MoveToVUContext(&lib.State{})
 	value, err := rt.VU.Runtime().RunString(`client.build('Echo','<Echo/>').body`)

@@ -84,7 +84,7 @@ func TestObjectPayloadSignedBuild(t *testing.T) {
 
 func TestObjectPayloadCancellationDuringGetter(t *testing.T) {
 	rt := clientRuntime(t)
-	rt.VU.Runtime().Set("cancelPayload", func() { rt.CancelContext() })
+	setJSGlobal(t, rt.VU.Runtime(), "cancelPayload", func() { rt.CancelContext() })
 	js(t, rt.VU.Runtime(), `var client=new Client({url:'https://example.test',namespace:'urn:test'});`)
 	rt.MoveToVUContext(&lib.State{})
 	js(t, rt.VU.Runtime(), `let caught=false;try{client.build('Echo',{get '#text'(){cancelPayload();return 'PRIVATE'}})}catch(e){caught=true;if(e.code!=='CANCELLED')throw e;}if(!caught)throw new Error('canceled object build returned a request');`)

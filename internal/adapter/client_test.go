@@ -16,6 +16,12 @@ func clientRuntime(t *testing.T) *modulestest.Runtime {
 	}
 	return rt
 }
+func setJSGlobal(t *testing.T, rt *sobek.Runtime, name string, value any) {
+	t.Helper()
+	if err := rt.Set(name, value); err != nil {
+		t.Fatalf("set JavaScript global %q: %v", name, err)
+	}
+}
 func js(t *testing.T, rt *sobek.Runtime, source string) {
 	t.Helper()
 	if _, err := rt.RunString(source); err != nil {

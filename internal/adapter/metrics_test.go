@@ -17,7 +17,7 @@ func TestMetricRegistrationAndCounts(t *testing.T) {
 	registry := rt.VU.InitEnvField.Registry
 	root := New()
 	inst := root.NewModuleInstance(rt.VU)
-	rt.VU.Runtime().Set("Client", inst.Exports().Named["Client"])
+	setJSGlobal(t, rt.VU.Runtime(), "Client", inst.Exports().Named["Client"])
 	for _, tc := range []struct {
 		name string
 		kind metrics.MetricType
@@ -80,24 +80,31 @@ func TestMetricCollisionIsSanitized(t *testing.T) {
 			t.Fatal(e)
 		}
 		inst := New().NewModuleInstance(rt.VU)
-		rt.VU.Runtime().Set("Client", inst.Exports().Named["Client"])
+		setJSGlobal(t, rt.VU.Runtime(), "Client", inst.Exports().Named["Client"])
 		js(t, rt.VU.Runtime(), `try{new Client({url:'https://PRIVATE.invalid'});throw new Error('metric collision accepted')}catch(e){if(e.code!=='SOAP_METRIC_REGISTRATION'||String(e).includes('PRIVATE'))throw e;}`)
 	}
 }
 
 func TestMetricSamplingCancellation(t *testing.T) {
 	rt := modulestest.NewRuntime(t)
-	rt.VU.Runtime().Set("Client", New().NewModuleInstance(rt.VU).Exports().Named["Client"])
+	setJSGlobal(t, rt.VU.Runtime(), "Client", New().NewModuleInstance(rt.VU).Exports().Named["Client"])
 	js(t, rt.VU.Runtime(), `var client=new Client({url:'https://example.test'});`)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	rt.VU.CtxField = ctx
 	rt.MoveToVUContext(&lib.State{Samples: make(chan metrics.SampleContainer)})
 	done := make(chan error, 1)
-	go func() { _, e := rt.VU.Runtime().RunString(`client.build('Echo','<Echo/>')`); done <- e }()
+	go func() {
+		// The build may finish successfully or observe cancellation, depending on scheduling.
+		_, err := rt.VU.Runtime().RunString(`try { client.build('Echo','<Echo/>'); } catch (e) { if (e.code !== 'CANCELLED') throw e; }`)
+		done <- err
+	}()
 	cancel()
 	select {
-	case <-done:
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("build while canceling metric sampling: %v", err)
+		}
 	case <-time.After(time.Second):
 		t.Fatal("sampling blocked cancellation")
 	}
@@ -213,7 +220,7 @@ func TestMetricCancellationAfterContextCheck(t *testing.T) {
 func TestMissingMetricRegistryErrorsAtConstruction(t *testing.T) {
 	rt := modulestest.NewRuntime(t)
 	rt.VU.InitEnvField.Registry = nil
-	rt.VU.Runtime().Set("Client", New().NewModuleInstance(rt.VU).Exports().Named["Client"])
+	setJSGlobal(t, rt.VU.Runtime(), "Client", New().NewModuleInstance(rt.VU).Exports().Named["Client"])
 	js(t, rt.VU.Runtime(), `try{new Client({url:'https://example.test'});throw new Error('missing registry accepted')}catch(e){if(e.code!=='SOAP_METRIC_REGISTRATION')throw e;}`)
 }
 
@@ -221,7 +228,7 @@ func TestMetricSecurityOutcomes(t *testing.T) {
 	rt := keyRuntime(t, New())
 	registry := rt.VU.InitEnvField.Registry
 	js(t, rt.VU.Runtime(), `var receiver=new Client({url:'https://PRIVATE.invalid',keys:{trust:[cert]},security:{verify:{signature:true}}});`)
-	rt.VU.Runtime().Set("wire", signedResponse(t, "<Echo>PRIVATE_RESPONSE</Echo>"))
+	setJSGlobal(t, rt.VU.Runtime(), "wire", signedResponse(t, "<Echo>PRIVATE_RESPONSE</Echo>"))
 	samples := make(chan metrics.SampleContainer, 10)
 	rt.MoveToVUContext(&lib.State{Samples: samples})
 	js(t, rt.VU.Runtime(), `receiver.parse({status:200,body:wire});receiver.parse({status:200,body:wire.replace('PRIVATE_RESPONSE','TAMPERED')});`)
