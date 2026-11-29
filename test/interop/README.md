@@ -449,7 +449,7 @@ diagnostics.
 
 To verify the negative control, temporarily normalize single quotes to double
 quotes on both sides of `matchesPlainHeader` in
-[`signed-headers-inputs.js`](signed-headers-inputs.js). The standalone run must
+[`plain-echo.js`](plain-echo.js). The standalone run must
 exit 99 with only the changed Trace comparison against the original failing.
 Restore exact equality and rerun the standalone checks.
 

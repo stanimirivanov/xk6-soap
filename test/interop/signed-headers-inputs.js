@@ -1,5 +1,5 @@
 import { check } from 'k6';
-import { matchesPlainBody, plainClients, soapVersions } from './plain-echo.js';
+import { matchesPlainBody, matchesPlainHeader, plainClients, soapVersions } from './plain-echo.js';
 
 export { options } from './plain-echo.js';
 
@@ -11,12 +11,6 @@ export function buildEcho(client, {traceXML = trace, ...options} = {}) {
     headers: [{name: 'trace', xml: traceXML}],
     ...options,
   });
-}
-
-function matchesPlainHeader(request, expected) {
-  // The plain SOAP serializer writes fixed Header and Body wrappers.
-  const header = request.body.match(/<s:Header>([\s\S]*?)<\/s:Header><s:Body>/)?.[1];
-  return header === expected;
 }
 
 export default function checkPlainBuilds() {

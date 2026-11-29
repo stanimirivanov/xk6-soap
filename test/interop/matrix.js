@@ -1,6 +1,7 @@
 import { Client } from 'k6/x/soap';
 import http from 'k6/http';
 import { check } from 'k6';
+import { matchesPlainHeader } from './plain-echo.js';
 
 const cert = open('../../internal/wssec/testdata/signing-cert.pem', 'b');
 const key = open('../../internal/wssec/testdata/signing-key.pem', 'b');
@@ -13,6 +14,7 @@ const headerBlocks = [
   {name: 'trace', xml: open('./testdata/matrix/header-trace.xml')},
   {name: 'other', xml: open('./testdata/matrix/header-other.xml')},
 ];
+const headerXML = headerBlocks.map(block => block.xml).join('');
 const soapVersions = ['1.1', '1.2'];
 const plainClients = Object.fromEntries(soapVersions.map(soapVersion => [
   soapVersion, new Client({url: __ENV.SOAP_INTEROP_URL, soapVersion}),
@@ -64,32 +66,27 @@ function checkPlainOperations() {
   });
 }
 
-function matchesPlainHeader(request, blocks) {
-  // The plain SOAP serializer writes fixed Header and Body wrappers.
-  const rawHeader = request.body.match(/<s:Header>([\s\S]*?)<\/s:Header><s:Body>/)?.[1];
-  return rawHeader === blocks.map(block => block.xml).join('');
-}
-
 function checkPlainHeaders() {
   for (const soapVersion of soapVersions) {
     const request = plainClients[soapVersion].build('echo', operations.success, {
       soapAction: 'urn:echo', headers: headerBlocks,
     });
     check(request, {
-      ['SOAP ' + soapVersion + ' retains ordered Header bytes']: r => matchesPlainHeader(r, headerBlocks),
+      ['SOAP ' + soapVersion + ' retains ordered Header bytes']: r => matchesPlainHeader(r, headerXML),
     });
   }
 
   const [traceBlock, otherBlock] = headerBlocks;
   const changedTrace = traceBlock.xml.replace('xmlns:h="urn:trace"', "xmlns:h='urn:trace'");
   const changedBlocks = [{...traceBlock, xml: changedTrace}, otherBlock];
+  const changedHeaderXML = changedBlocks.map(block => block.xml).join('');
   const request = plainClients['1.2'].build('echo', operations.success, {
     soapAction: 'urn:echo', headers: changedBlocks,
   });
   check(request, {
     'namespace quote change produces distinct Header bytes': r =>
       changedTrace.length === traceBlock.xml.length &&
-      matchesPlainHeader(r, changedBlocks) && !matchesPlainHeader(r, headerBlocks),
+      matchesPlainHeader(r, changedHeaderXML) && !matchesPlainHeader(r, headerXML),
   });
 }
 

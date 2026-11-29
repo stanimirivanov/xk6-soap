@@ -18,6 +18,12 @@ export function matchesPlainBody(request, operation) {
   return body === operation;
 }
 
+export function matchesPlainHeader(request, expected) {
+  // The plain SOAP serializer writes fixed Header and Body wrappers.
+  const header = request.body.match(/<s:Header>([\s\S]*?)<\/s:Header><s:Body>/)?.[1];
+  return header === expected;
+}
+
 export function checkPlainBuilds(operations, expectedValue) {
   for (const soapVersion of soapVersions) {
     for (const [outcome, operation] of Object.entries(operations)) {
