@@ -1,6 +1,8 @@
 import { Client } from 'k6/x/soap';
 import { check } from 'k6';
 
+const emptyEcho = open('./smoke/testdata/echo-empty.xml');
+const policyEcho = open('./smoke/testdata/echo-policy.xml');
 const cert = open('../internal/wssec/testdata/signing-cert.pem', 'b');
 const key = open('../internal/wssec/testdata/signing-key.pem', 'b');
 const keys = {signing:{cert,key}, recipient:{cert}, trust:[cert]};
@@ -21,8 +23,9 @@ const timestampClient = new Client({url:'https://example.test',security:{timesta
 const client = new Client({url:'https://example.test', security:{verify:{signature:false}}, debug:true});
 export const options = {vus:2, iterations:4, thresholds:{checks:['rate==1']}};
 export default function () {
-  tokenClient.build('Echo','<Echo/>');timestampClient.build('Echo','<Echo/>');
-  const request = client.build('Echo', '<Echo>POLICY_PRIVATE_SENTINEL</Echo>');
+  tokenClient.build('Echo', emptyEcho);
+  timestampClient.build('Echo', emptyEcho);
+  const request = client.build('Echo', policyEcho);
   const result = client.parse({status:200,body:request.body});
   check(result, {
     'plain policy stays explicitly unverified': p => p.ok && p.sigVerified===null && p.timestampValid===null,

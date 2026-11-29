@@ -2,6 +2,7 @@
 examples/testdata/*.xml text eol=lf
 internal/wssec/testdata/* text eol=lf
 test/e2e/testdata/*.xml text eol=lf
+test/smoke/testdata/*.xml text eol=lf
 test/fixture/testdata/soap12/*.xml text eol=lf
 test/interop/testdata/matrix/*.xml text eol=lf
 test/interop/testdata/go-peer/*.xml text eol=lf
