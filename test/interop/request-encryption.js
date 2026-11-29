@@ -1,12 +1,15 @@
 import { Client } from 'k6/x/soap';
 import http from 'k6/http';
 import { check } from 'k6';
+import checkPlainBuilds, {buildEcho, expectedValue, operation, soapVersions} from './request-encryption-inputs.js';
+
+export { options } from './request-encryption-inputs.js';
 
 const cert = open('../../internal/wssec/testdata/signing-cert.pem', 'b');
 const key = open('../../internal/wssec/testdata/signing-key.pem', 'b');
 const server = open(__ENV.SOAP_INTEROP_SIGNATURE_TRUST, 'b');
 const cases = [];
-for (const soapVersion of ['1.1', '1.2']) {
+for (const soapVersion of soapVersions) {
   for (const bits of [128, 256]) {
     for (const [mode, order] of [['ste','sign-then-encrypt'],['ets','encrypt-then-sign']]) {
       const url = __ENV.SOAP_INTEROP_URL + '/' + mode + bits + soapVersion.replace('.', '');
@@ -21,22 +24,21 @@ for (const soapVersion of ['1.1', '1.2']) {
     }
   }
 }
-export const options = {vus:1, iterations:1, thresholds:{checks:['rate==1']}};
 
 function post(req, body) {
   return http.post(req.url, body, {headers:req.headers,timeout:'5s',redirects:0,responseType:'text'});
 }
 
 export default function () {
+  checkPlainBuilds();
   for (const {client, target, order} of cases) {
-    const payload = '<m:echo xmlns:m="urn:xk6-soap:fixture"><value>REQUEST_PRIVATE_SENTINEL</value></m:echo>';
-    const req = client.build('echo', payload, {soapAction:'urn:echo'});
+    const req = buildEcho(client, operation);
     const type = target === 'content' ? 'Content' : 'Element';
     check(req, {
       'real Body contains encrypted target and no plaintext': r =>
         /<s:Body\b[^>]*><[^<> ]+:EncryptedData\b/.test(r.body) &&
         r.body.includes('Type="http://www.w3.org/2001/04/xmlenc#' + type + '"') &&
-        !r.body.includes('REQUEST_PRIVATE_SENTINEL'),
+        !r.body.includes(expectedValue),
     });
     check(post(req, req.body), {
       [order + ' ' + target + ' accepted by WSS4J']: r => r.status === 200,
