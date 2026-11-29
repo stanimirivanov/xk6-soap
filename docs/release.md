@@ -51,7 +51,7 @@ extraction and with the pinned Go toolchain on `PATH`, run:
 
 ```sh
 mkdir source
-tar -xzf xk6-soap-v0.1.0.source.dry-run.tar.gz -C source
+tar -xzf xk6-soap-v0.1.1.source.dry-run.tar.gz -C source
 sh source/rebuild.sh ./k6-rebuilt
 sha256sum ./k6-rebuilt
 ```
@@ -71,7 +71,7 @@ run artifacts. [Release dry-run workflow](../.github/workflows/release-dry-run.y
   Keep `vulnerabilities` as a required status check in the main ruleset where
   merge enforcement is configured. The release rehearsal also requires both
   scans to pass before staging artifacts.
-- [ ] Review [v0.1.0 candidate notes](../RELEASE_NOTES.md), archive metadata and
+- [ ] Review [v0.1.1 candidate notes](../RELEASE_NOTES.md), archive metadata and
   checksums. Review [third-party notices](../THIRD_PARTY_NOTICES.md), including
   linked modules without root notice files and corresponding source for any
   distributed custom k6 binary.
