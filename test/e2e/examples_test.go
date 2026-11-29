@@ -24,10 +24,10 @@ func TestDocumentedSOAPExamples(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	echo := fixture.Start(t)
 	fault := startExampleFaultServer(t)
-	for _, example := range []string{"plain", "object"} {
+	for _, example := range []string{"object", "plain"} {
 		t.Run(example, func(t *testing.T) {
+			echo := fixture.Start(t)
 			path := "../../examples/" + example + ".js"
 			args := []string{"run", "--quiet", "--no-usage-report", path}
 			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
@@ -35,8 +35,12 @@ func TestDocumentedSOAPExamples(t *testing.T) {
 			if output, err := Run(ctx, binary, args, []string{"SOAP_URL=" + echo.URL + "/echo"}); err != nil {
 				t.Fatalf("example failed: %v\n%s", err, output)
 			}
+			captures := echo.Captures()
+			if len(captures) != 1 {
+				t.Fatalf("example sent %d Echo requests, want 1", len(captures))
+			}
 			if example == "plain" {
-				assertPlainExampleEcho(t, echo.Captures())
+				assertPlainExampleEcho(t, captures[0].Body)
 			}
 			output, err := Run(ctx, binary, args, []string{"SOAP_URL=" + fault.URL})
 			var exit *exec.ExitError
@@ -45,18 +49,12 @@ func TestDocumentedSOAPExamples(t *testing.T) {
 			}
 		})
 	}
-	if captures := echo.Captures(); len(captures) != 2 {
-		t.Fatalf("expected both examples to send requests, got %d", len(captures))
-	}
 }
 
-func assertPlainExampleEcho(t *testing.T, captures []fixture.Capture) {
+func assertPlainExampleEcho(t *testing.T, request string) {
 	t.Helper()
-	if len(captures) != 1 {
-		t.Fatalf("plain example sent %d Echo requests, want 1", len(captures))
-	}
 	var envelope echoEnvelope
-	if err := xml.Unmarshal([]byte(captures[0].Body), &envelope); err != nil {
+	if err := xml.Unmarshal([]byte(request), &envelope); err != nil {
 		t.Fatal("captured plain example request is not valid XML")
 	}
 	if envelope.XMLName != (xml.Name{Space: soap12Envelope, Local: "Envelope"}) ||
@@ -97,10 +95,14 @@ func TestDocumentedSOAPExampleFaultReply(t *testing.T) {
 func startExampleFaultServer(t *testing.T) *httptest.Server {
 	t.Helper()
 	reply := readExampleFixture(t, exampleFaultReply)
-	fault := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+	fault := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/soap+xml")
 		_, _ = w.Write(reply)
 	}))
-	t.Cleanup(fault.Close)
+	fault.Config.ReadTimeout = 2 * time.Second
+	fault.Config.WriteTimeout = 2 * time.Second
+	fault.Config.IdleTimeout = 2 * time.Second
+	fault.Start()
+	t.Cleanup(func() { fault.CloseClientConnections(); fault.Close() })
 	return fault
 }
