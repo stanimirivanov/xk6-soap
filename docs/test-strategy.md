@@ -145,6 +145,20 @@ with the former inline bytes, including the absence of final newlines.
 four SOAP failures, and zero HTTP failures. It also checks exit 99 under the
 stricter SOAP threshold and verifies that output omits the payload sentinel.
 
+### Direct Go WSS4J request fixtures
+
+The [Go peer fixtures](../test/interop/testdata/go-peer/) preserve four
+former inline envelopes. The unsigned requests declare the operation
+namespace on Echo and exercise rejection of requests missing Security.
+The signature and encryption tests share the plaintext seeds, which
+declare the operation namespace on the Envelope. Both shapes cover
+SOAP 1.1 and 1.2.
+
+`TestInteropGoPeerRequestFixtures` checks exact bytes, including the absence
+of final newlines. Cold `make interop` still generates Timestamps, nonces,
+signatures, encryption, and intentional request mutations at runtime
+against WSS4J.
+
 ### WSS4J matrix Echo fixtures
 
 The [matrix Echo migration](https://github.com/stanimirivanov/xk6-soap/issues/157)

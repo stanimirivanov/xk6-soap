@@ -152,11 +152,7 @@ func TestApacheFixture(t *testing.T) {
 				post(t, version, request(version, kind, "fixture-password", now.Add(10*time.Minute), freshNonce(t)), true)
 			})
 		}
-		ns := "http://schemas.xmlsoap.org/soap/envelope/"
-		if version == "12" {
-			ns = "http://www.w3.org/2003/05/soap-envelope"
-		}
-		post(t, version, `<s:Envelope xmlns:s="`+ns+`"><s:Body><m:echo xmlns:m="urn:xk6-soap:fixture"><value>synthetic</value></m:echo></s:Body></s:Envelope>`, true)
+		post(t, version, string(readInteropFixture(t, goPeerFixtureDir, "unsigned-"+version+".xml")), true)
 	}
 }
 
