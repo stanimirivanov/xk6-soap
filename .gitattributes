@@ -9,3 +9,5 @@ test/interop/testdata/timestamp/*.xml text eol=lf
 test/interop/testdata/request-encryption/*.xml text eol=lf
 test/interop/testdata/signing/*.xml text eol=lf
 test/interop/testdata/signed-headers/*.xml text eol=lf
+test/interop/testdata/algorithms/*.xml text eol=lf
+test/interop/testdata/key-identifiers/*.xml text eol=lf

@@ -152,6 +152,15 @@ and weak response coverage. See the
 [interop fixture guide](../test/interop/README.md#signed-headers-echo-and-trace-fixtures)
 for provenance, the quote-style control, and verification commands.
 
+### WSS4J signature algorithm and X.509 key identifier Echo fixtures
+
+The two suites pin separate Echo operations and compare the raw Body bytes
+for SOAP 1.1 and 1.2 before signing. The 13 signature algorithm exchanges
+retain RSA and ECDSA coverage, including curve mismatch controls. The 10
+X.509 key identifier exchanges retain wire representation and trust controls.
+The [interop fixture guide](../test/interop/README.md#signature-algorithm-and-x509-key-identifier-echo-fixtures)
+records provenance, the quote-style controls, and verification commands.
+
 ### WSS4J signed receive Echo fixtures
 
 The signed receive suite pins the success Echo and reuses the identical
