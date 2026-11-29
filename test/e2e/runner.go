@@ -30,7 +30,7 @@ func Run(ctx context.Context, binary string, args, env []string) (string, error)
 	// Every child has a deadline even if a caller forgets to supply one.
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, binary, args...)
+	cmd := exec.CommandContext(ctx, binary, args...) // #nosec G204 -- Test callers select the executable and argument list. The runner invokes the executable directly.
 	cmd.Env = append(os.Environ(), env...)
 	cmd.WaitDelay = time.Second
 	output := &cappedOutput{}

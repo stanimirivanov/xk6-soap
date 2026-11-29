@@ -2,7 +2,7 @@ package wssec
 
 import (
 	"bytes"
-	"crypto/sha1" // OASIS UsernameToken PasswordDigest, never XML signatures.
+	"crypto/sha1" // #nosec G505 -- This import serves only the OASIS UsernameToken PasswordDigest calculation (§3.1).
 	"encoding/base64"
 	"errors"
 	"io"
@@ -28,7 +28,9 @@ type Credentials struct {
 	Password string
 }
 
-const tokenProfile = "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0#"
+// OASIS UsernameToken Profile v1.1.1 specifies the Type URIs in §2.2.
+// https://docs.oasis-open.org/wss-m/wss/v1.1.1/os/wss-UsernameTokenProfile-v1.1.1-os.html
+const tokenProfile = "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0#" // #nosec G101 -- Public profile URI prefix for the Password Type attribute, with no credential value.
 const base64Encoding = "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-soap-message-security-1.0#Base64Binary"
 
 // BuildCredentials owns a fresh tree per call. Time/randomness are internal Go
@@ -109,7 +111,7 @@ func BuildSecurity(raw []byte, p Policy, material KeyMaterial, now time.Time, ra
 		}
 		value := effective.Password
 		if effective.PasswordType == "PasswordDigest" {
-			digest := sha1.New()
+			digest := sha1.New() // #nosec G401 -- OASIS UsernameToken Profile v1.1.1 §3.1 requires SHA-1 for the PasswordDigest wire value.
 			digest.Write(nonce)
 			digest.Write([]byte(created))
 			digest.Write([]byte(effective.Password))
