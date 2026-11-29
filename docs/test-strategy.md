@@ -143,6 +143,15 @@ the trust, tampering, and verification-skip controls. See the
 [interop fixture guide](../test/interop/README.md#signed-receive-echo-fixtures)
 for provenance, the quote-style control, and verification commands.
 
+### WSS4J encrypted request Echo fixture
+
+The encrypted request suite pins its success Echo. Plain builds compare the
+raw Body operation bytes for both SOAP versions before WS-Security. The 32
+live SOAP POSTs retain ciphertext placement, type, and plaintext visibility
+checks, independent WSS4J acceptance, and signature-tampering rejection.
+See the [interop fixture guide](../test/interop/README.md#encrypted-request-echo-fixture)
+for provenance, the quote-style control, and verification commands.
+
 ### WSS4J encrypted response Echo fixtures
 
 The encrypted response suite pins the success Echo and reuses the identical

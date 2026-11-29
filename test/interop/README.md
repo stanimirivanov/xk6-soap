@@ -308,11 +308,6 @@ also runs through a client with an unrelated pin. The direct-reference case
 substitutes the certificate carried by the BST to check that matching a pin
 still requires verification of the signature with that key.
 
-`TestK6EncryptedRequests` drives the public build API against the Apache
-endpoints for both orders. It covers operation-element and Body-content
-targets with both AES-GCM key sizes and both SOAP versions. Apache decrypts
-and authenticates each request and rejects its signature-tampered counterpart.
-
 `TestK6EncryptedResponsesAndFaults` uses dedicated `stefault` and `etsfault` endpoints and sends
 requests using the opposite order.
 WSS4J signs and encrypts successful replies and SOAP service faults for both
@@ -324,6 +319,44 @@ both SOAP versions. The fixture independently encrypts and signs the Trace
 header or its wrapper according to the order. Each direction keeps the Body
 and an unselected header clear. The native test also requires that header-only
 encryption fails a required Body encryption policy.
+
+### Encrypted request Echo fixture
+
+The [encrypted request migration](https://github.com/stanimirivanov/xk6-soap/issues/175)
+moves the 87-byte [success Echo](testdata/request-encryption/echo-success.xml)
+from the former inline operation in `request-encryption.js`. Git pins LF.
+The focused fixture test compares the exact bytes, including the absence of a
+trailing newline. k6 loads the fixture at initialization and shares it between
+plain and protected builds. The plaintext marker expectation is fixed
+independently of the fixture.
+
+One plain `Client.build()` per SOAP version compares the raw Body operation
+with the fixture. A SOAP 1.2 control changes only the namespace declaration's
+quote style and preserves the Echo value and byte length. The same comparator
+accepts the changed bytes against the changed input and rejects them against
+the checked-in fixture. The standalone checks send zero HTTP requests and omit
+operation XML from failure diagnostics. Temporarily normalizing quotes on both
+sides of the comparison must fail only the original-byte rejection check with
+exit code 99.
+
+`TestK6EncryptedRequests` retains 32 live SOAP POSTs across both SOAP versions,
+both AES-GCM key sizes, both protection orders, and the Body content and
+operation element targets. Each protected build checks the Body's ciphertext
+placement and type and the absence of plaintext. WSS4J decrypts and verifies
+each request and returns HTTP 200, then rejects the signature-tampered
+counterpart with an HTTP 500 SOAP Fault. The suite checks log privacy.
+A false plain check fails the k6 threshold while the live exchanges continue.
+
+Run these checks from the repository root. The cold interop gate includes
+`TestK6EncryptedRequests`.
+
+```sh
+go test ./test/interop -run '^TestInteropEncryptedRequestEchoFixture$'
+make build-k6
+bin/k6 run --quiet --no-usage-report test/interop/request-encryption-inputs.js
+make verify
+make interop
+```
 
 ### Dedicated Header encryption fixtures
 
