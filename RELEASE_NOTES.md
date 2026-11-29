@@ -1,4 +1,19 @@
-# v0.1.1 release notes
+# v0.1.2 release notes
+
+This patch prepares xk6-soap for review as a Grafana Community extension.
+
+- Run pinned golangci-lint on pull requests and pushes to main as part of the
+  required CI quality check.
+- Document four rule-specific gosec exceptions for the public UsernameToken
+  profile URI, the protocol-required PasswordDigest calculation, and the
+  bounded test subprocess runner. The annotations preserve runtime behavior.
+
+The supported build row is Go 1.27.4, k6 v2.4.0, and xk6 v1.5.1 on Linux amd64.
+Grafana catalog review, dedicated nightly performance verification, and JMeter
+parity remain pending. [Supported contracts](docs/contracts.md) ·
+[Release checklist](docs/release.md)
+
+## v0.1.1
 
 This patch improves SOAP receive behavior and expands independent runtime
 verification for the existing `k6/x/soap` API.
