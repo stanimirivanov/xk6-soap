@@ -8,6 +8,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -16,11 +17,19 @@ import (
 )
 
 func TestK6SOAPMetricSummary(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	reply, err := os.ReadFile(metricsFaultReply)
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/xml")
-		_, _ = w.Write([]byte(`<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><s:Fault><faultcode>s:Server</faultcode><faultstring>Synthetic fault</faultstring></s:Fault></s:Body></s:Envelope>`))
+		_, _ = w.Write(reply)
 	}))
-	defer server.Close()
+	server.Config.ReadTimeout = 2 * time.Second
+	server.Config.WriteTimeout = 2 * time.Second
+	server.Config.IdleTimeout = 2 * time.Second
+	server.Start()
+	t.Cleanup(func() { server.CloseClientConnections(); server.Close() })
 	binary, e := filepath.Abs("../../bin/k6")
 	if e != nil {
 		t.Fatal(e)

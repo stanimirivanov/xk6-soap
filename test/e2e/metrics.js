@@ -1,6 +1,8 @@
 import {Client} from 'k6/x/soap';
 import http from 'k6/http';
 import {check} from 'k6';
+const echoOperation=open('./testdata/metrics-echo.xml');
+const buildOnlyOperation=open('./testdata/metrics-build-only.xml');
 const client=new Client({url:__ENV.SOAP_METRICS_URL});
 // Init-context misuse must not emit samples or wait for an output consumer.
 for(const call of [()=>client.build('Echo','<Echo/>'),()=>client.parse({status:0})]){
@@ -14,9 +16,9 @@ export const options={vus:1,iterations:1,summaryTrendStats:['count','min','max']
  http_req_failed:['rate==0'],
 }};
 export default function(){
- const request=client.build('Echo','<Echo>METRIC_PRIVATE_SENTINEL</Echo>');
+ const request=client.build('Echo',echoOperation);
  try{client.build('Echo','invalid')}catch(e){}
- client.build('Echo','<Echo>build-only</Echo>');
+ client.build('Echo',buildOnlyOperation);
  client.parse({status:200,body:request.body});client.parse({status:200,body:request.body});
  const response=http.get(__ENV.SOAP_METRICS_URL,{timeout:'2s'});
  const fault=client.parse(response);
