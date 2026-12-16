@@ -11,7 +11,7 @@ require (
 	github.com/sirupsen/logrus v1.10.2
 	go.k6.io/k6/v2 v2.4.0
 	go.yaml.in/yaml/v3 v3.0.6
-	golang.org/x/mod v0.43.0
+	golang.org/x/mod v0.44.0
 	software.sslmate.com/src/go-pkcs12 v0.7.4
 )
 
