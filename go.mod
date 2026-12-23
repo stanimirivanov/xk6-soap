@@ -4,7 +4,7 @@ go 1.27.4
 
 require (
 	github.com/antchfx/xmlquery v1.5.2
-	github.com/antchfx/xpath v1.3.9
+	github.com/antchfx/xpath v1.4.1
 	github.com/grafana/sobek v0.0.0-20261105103427-a5b602015248
 	github.com/knroy/go-xml/v2 v2.3.1
 	github.com/knroy/go-xmlsec/v2 v2.2.0
