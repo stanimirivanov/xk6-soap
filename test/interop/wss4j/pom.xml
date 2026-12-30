@@ -22,7 +22,7 @@
   <build><plugins>
     <!-- Check the resolved transitive graph, not only the direct DOM pin. -->
     <plugin>
-      <groupId>org.apache.maven.plugins</groupId><artifactId>maven-enforcer-plugin</artifactId><version>3.7.0</version>
+      <groupId>org.apache.maven.plugins</groupId><artifactId>maven-enforcer-plugin</artifactId><version>3.8.0</version>
       <executions><execution><id>aligned-wss4j</id><phase>validate</phase><goals><goal>enforce</goal></goals>
         <configuration><rules><bannedDependencies>
           <searchTransitive>true</searchTransitive>
